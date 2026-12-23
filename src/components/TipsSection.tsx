@@ -1,13 +1,10 @@
 import { useState } from "react";
 import { tipsConfig } from "../config/tips";
-import { copyText } from "../lib/clipboard";
 import { Icon } from "./Icon";
+import { CopyButton } from "./CopyButton";
 
 export function TipsSection({ compact = false }: { compact?: boolean }) {
   const [qrMissing, setQrMissing] = useState(false);
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
-    "idle",
-  );
   return (
     <section
       className={`tips-section ${compact ? "tips-section--compact" : ""}`}
@@ -26,53 +23,51 @@ export function TipsSection({ compact = false }: { compact?: boolean }) {
         <p>{tipsConfig.subtitle}</p>
       </div>
       <div className="tips-payment">
-        <div className="tips-qr">
-          {qrMissing ? (
-            <div
-              className="qr-placeholder"
-              role="img"
-              aria-label="QR-код пока недоступен. Используйте перевод по номеру телефона."
-            >
-              <Icon name="qr" size={30} />
-              <span>QR скоро</span>
-            </div>
-          ) : (
-            <img
-              src={tipsConfig.qrPath}
-              width="104"
-              height="102"
-              alt="Оригинальный банковский QR-код для чаевых"
-              loading="lazy"
-              onError={() => setQrMissing(true)}
-            />
-          )}
+        <div className="tips-qr-method">
+          <span className="payment-method-label">По QR-коду</span>
+          <div className="tips-qr">
+            {qrMissing ? (
+              <div
+                className="qr-placeholder"
+                role="img"
+                aria-label="QR-код пока недоступен. Используйте перевод по номеру телефона или счёта."
+              >
+                <Icon name="qr" size={30} />
+                <span>QR скоро</span>
+              </div>
+            ) : (
+              <img
+                src={tipsConfig.qrPath}
+                width="1147"
+                height="1155"
+                alt="Оригинальный банковский QR-код для чаевых"
+                loading="lazy"
+                onError={() => setQrMissing(true)}
+              />
+            )}
+          </div>
         </div>
         <div className="tips-details">
-          <span className="bank-label">
-            {tipsConfig.bank}
-            <span>·</span>Перевод по {tipsConfig.method}
-          </span>
-          <span className="phone-number">{tipsConfig.displayPhone}</span>
-          <button
-            className="copy-button"
-            onClick={async () =>
-              setCopyState(
-                (await copyText(tipsConfig.phone)) ? "copied" : "failed",
-              )
-            }
-          >
-            <Icon name={copyState === "copied" ? "check" : "copy"} size={15} />
-            {copyState === "copied" ? "Номер скопирован" : "Скопировать номер"}
-          </button>
-          <span className="sr-only" role="status">
-            {copyState === "copied" ? "Номер телефона скопирован" : ""}
-          </span>
-          {copyState === "failed" && (
-            <span className="copy-error" role="status">
-              Не удалось скопировать. Выдели номер вручную.
+          <div className="tips-detail">
+            <span className="payment-method-label">По номеру телефона</span>
+            <span className="bank-label">
+              {tipsConfig.bank}
+              <span>·</span>
+              {tipsConfig.method}
             </span>
-          )}
+            <span className="phone-number">{tipsConfig.displayPhone}</span>
+            <CopyButton value={tipsConfig.phone} label="Скопировать номер" />
+          </div>
+          <div className="tips-detail">
+            <span className="payment-method-label">По номеру счёта</span>
+            <span className="account-number">{tipsConfig.account}</span>
+            <CopyButton value={tipsConfig.account} label="Скопировать счёт" />
+          </div>
         </div>
+      </div>
+      <div className="tips-transfer-note">
+        <p>{tipsConfig.transferNote}</p>
+        <CopyButton value={tipsConfig.comment} label="Скопировать «Чаевые»" />
       </div>
     </section>
   );

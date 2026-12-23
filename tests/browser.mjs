@@ -41,6 +41,10 @@ for (const name of engines) {
     0,
     "No limit/countdown before first opening",
   );
+  assert.equal(
+    await page.getByRole("button", { name: "Перейти к чаевым" }).count(),
+    0,
+  );
   await page.screenshot({
     path: `test-results/${name}-mobile-home.png`,
     fullPage: true,
@@ -50,6 +54,10 @@ for (const name of engines) {
   assert.equal(
     await page.getByRole("button", { name: "Волшебство близко…" }).isDisabled(),
     true,
+  );
+  assert.equal(
+    await page.getByRole("button", { name: "Перейти к чаевым" }).count(),
+    0,
   );
   await page.clock.runFor(2700);
   await page.locator(".prediction-text").waitFor();
@@ -65,11 +73,54 @@ for (const name of engines) {
       .count(),
     0,
   );
+  await page.clock.runFor(600);
+  await page.getByRole("button", { name: "Перейти к чаевым" }).waitFor();
+  await page.evaluate(() => {
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (options) {
+      if (this.id === "tips") window.__tipsScroll = options;
+      return original.call(this, options);
+    };
+  });
+  const beforeScrollURL = page.url();
+  await page.getByRole("button", { name: "Перейти к чаевым" }).click();
+  assert.equal(
+    (await page.evaluate(() => window.__tipsScroll)).behavior,
+    "smooth",
+  );
+  await page.waitForFunction(() => {
+    const bounds = document.querySelector("#tips").getBoundingClientRect();
+    return bounds.top >= 0 && bounds.top < innerHeight / 2;
+  });
+  assert.equal(page.url(), beforeScrollURL);
+  assert.equal(await page.locator("dialog[open]").count(), 0);
+  const qr = page.locator("#tips .tips-qr img");
+  await qr.scrollIntoViewIfNeeded();
+  await page.waitForFunction(
+    () => document.querySelector("#tips .tips-qr img")?.naturalWidth > 0,
+  );
+  const qrDimensions = await qr.evaluate((img) => ({
+    width: img.naturalWidth,
+    height: img.naturalHeight,
+    fit: getComputedStyle(img).objectFit,
+  }));
+  assert.deepEqual(qrDimensions, { width: 1147, height: 1155, fit: "contain" });
+  await page
+    .locator("#tips .tips-qr")
+    .screenshot({ path: `test-results/${name}-qr-rendered.png` });
+  await page
+    .locator("#tips")
+    .screenshot({ path: `test-results/${name}-mobile-tips.png` });
   await page.reload();
   assert.equal(
     await page.locator(".prediction-text").innerText(),
     firstText,
     "Daily result survives reload",
+  );
+  await page.clock.runFor(1000);
+  await page.getByRole("button", { name: "Перейти к чаевым" }).waitFor();
+  results.push(
+    `${name}: arrow appears after reveal and reload, smooth scroll to tips, original QR loaded: PASS`,
   );
   await page
     .getByRole("button", { name: "Мои предсказания", exact: true })
@@ -137,6 +188,7 @@ for (const name of engines) {
       false,
       `${name}: paper content overflow at ${width}`,
     );
+    assert.ok(layout.fits, `${name}: all text fits on the paper at ${width}`);
     await page.screenshot({
       path: `test-results/${name}-${width}-prediction.png`,
       fullPage: true,
@@ -174,7 +226,7 @@ for (const name of engines) {
     assert.ok(fits, `${name}: ${prediction.id} leaves the glass at 320px`);
   }
   results.push(
-    `${name}: all 64 paper cards stay inside the globe at 320px: PASS`,
+    `${name}: all ${predictions.length} paper cards stay inside the globe at 320px: PASS`,
   );
 
   // Clipboard and native share are stubbed only in the isolated test context.
@@ -193,17 +245,28 @@ for (const name of engines) {
       },
     });
   });
-  await page
-    .getByRole("button", { name: "Скопировать номер", exact: true })
-    .first()
-    .click();
-  assert.equal(await page.evaluate(() => window.__copied), "+79064995714");
+  for (const [label, expected] of [
+    ["Скопировать номер", "+79064995714"],
+    ["Скопировать счёт", "42301810400092801814"],
+    ["Скопировать «Чаевые»", "Чаевые"],
+  ]) {
+    const button = page
+      .locator("#tips")
+      .getByRole("button", { name: label, exact: true });
+    await button.click();
+    assert.equal(await page.evaluate(() => window.__copied), expected);
+    await button.getByText("Скопировано", { exact: true }).waitFor();
+    await page.clock.runFor(3100);
+    assert.equal(await button.innerText(), label);
+  }
   await page.getByRole("button", { name: "Поделиться", exact: true }).click();
   assert.match(
     await page.evaluate(() => window.__copied),
     /Моё предсказание на 2027 год/,
   );
-  results.push(`${name}: copy number and share fallback: PASS`);
+  results.push(
+    `${name}: exact phone/account/comment copy, feedback resets, share fallback: PASS`,
+  );
 
   const reduced = await browser.newContext({
     viewport: { width: 320, height: 568 },
@@ -243,8 +306,30 @@ for (const name of engines) {
     visibleCard,
     "The revealed card stays visible on a short phone screen",
   );
+  const reducedArrow = reducedPage.getByRole("button", {
+    name: "Перейти к чаевым",
+  });
+  await reducedArrow.waitFor();
+  assert.equal(
+    await reducedArrow
+      .locator("svg")
+      .evaluate((el) => getComputedStyle(el).animationName),
+    "none",
+  );
+  await reducedPage.evaluate(() => {
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (options) {
+      if (this.id === "tips") window.__tipsScroll = options;
+      return original.call(this, options);
+    };
+  });
+  await reducedArrow.click();
+  assert.equal(
+    (await reducedPage.evaluate(() => window.__tipsScroll)).behavior,
+    "auto",
+  );
   results.push(
-    `${name}: reduced motion and card visibility on a short screen: PASS`,
+    `${name}: reduced motion, static arrow, instant scroll and card visibility on a short screen: PASS`,
   );
 
   const broken = await browser.newContext();

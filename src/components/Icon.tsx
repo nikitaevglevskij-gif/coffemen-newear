@@ -9,6 +9,7 @@ type Name =
   | "heart"
   | "help"
   | "back"
+  | "down"
   | "coffee"
   | "sparkle"
   | "qr";
@@ -47,6 +48,7 @@ const shapes: Record<Name, React.ReactNode> = {
     </>
   ),
   back: <path d="m14 5-7 7 7 7" />,
+  down: <path d="M12 3v17m-7-7 7 7 7-7" />,
   coffee: (
     <>
       <path d="M4 8h13v9a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4ZM17 9h2a3 3 0 0 1 0 6h-2M7 2v2m4-2v2m4-2v2" />

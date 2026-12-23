@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   formatCountdown,
   moscowDay,
@@ -45,15 +46,65 @@ test("countdown reaches one second, then starts a new Moscow day", () => {
   assert.equal(formatCountdown(3661), "01 : 01 : 01");
 });
 
-test("at least 50 unique nonempty predictions with stable unique IDs", () => {
-  assert.ok(predictions.length >= 50);
+test("106 unique nonempty predictions with stable unique IDs", () => {
+  assert.equal(predictions.length, 106);
   assert.equal(
     new Set(predictions.map((p) => p.text)).size,
     predictions.length,
   );
   assert.equal(new Set(predictions.map((p) => p.id)).size, predictions.length);
   assert.ok(
-    predictions.every((p) => p.text.length > 35 && p.text.length < 220),
+    predictions.every((p) => p.text.trim().length > 0 && p.text.length < 220),
+  );
+});
+
+const originals = JSON.parse(
+  readFileSync(
+    new URL("./fixtures/original-predictions.json", import.meta.url),
+    "utf8",
+  ),
+);
+const additions = JSON.parse(
+  readFileSync(
+    new URL("./fixtures/additional-predictions.json", import.meta.url),
+    "utf8",
+  ),
+);
+
+test("all original records are unchanged; all 42 requested texts have stable appended IDs", () => {
+  assert.equal(originals.length, 64);
+  assert.equal(additions.length, 42);
+  assert.deepEqual(predictions.slice(0, 64), originals);
+  assert.deepEqual(
+    predictions.slice(64).map((p) => p.text),
+    additions,
+  );
+  assert.deepEqual(
+    predictions.slice(64).map((p) => p.id),
+    additions.map(
+      (_: string, i: number) =>
+        `winter-2027-${String(i + 65).padStart(3, "0")}`,
+    ),
+  );
+});
+
+test("original v1 history still loads unchanged and excludes received IDs from the expanded collection", () => {
+  const previous = originals.map(
+    (p: { id: string; text: string }, i: number) => ({
+      ...record(
+        new Date(Date.UTC(2026, 9, i + 1)).toISOString().slice(0, 10),
+        p.id,
+      ),
+      text: p.text,
+    }),
+  );
+  const loaded = decodeHistory(
+    JSON.stringify({ version: 1, predictions: previous }),
+  );
+  assert.deepEqual(loaded, [...previous].reverse());
+  assert.equal(
+    choosePrediction(predictions, loaded, () => 0).id,
+    "winter-2027-065",
   );
 });
 

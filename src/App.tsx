@@ -5,6 +5,7 @@ import { SnowEffect } from "./components/SnowEffect";
 import { CountdownTimer } from "./components/CountdownTimer";
 import { PredictionHistory } from "./components/PredictionHistory";
 import { TipsSection } from "./components/TipsSection";
+import { TipsScrollButton } from "./components/TipsScrollButton";
 import { Footer } from "./components/Footer";
 import { Icon } from "./components/Icon";
 import { Modal } from "./components/Modal";
@@ -145,6 +146,7 @@ export default function App() {
                     Мои предсказания
                   </button>
                   <CountdownTimer />
+                  {!opening && <TipsScrollButton key={today.day} />}
                 </>
               ) : (
                 <>
@@ -182,7 +184,7 @@ export default function App() {
               )}
             </div>
           </section>
-          <div className="tips-wrap">
+          <div className="tips-wrap" id="tips">
             <TipsSection />
           </div>
         </main>
