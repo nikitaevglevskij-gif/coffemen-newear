@@ -6,7 +6,7 @@ export const tipsConfig = {
   method: "СБП",
   phone: "+79064995714",
   displayPhone: "+7 (906) 499-57-14",
-  account: "42301810400092801814",
+  bankUrl: "https://www.tbank-online.com/rm/r_ibkAhIzgXB.isFRnuTTdv/nRRCL18338",
   comment: "Чаевые",
   transferNote:
     "При переводе, пожалуйста, укажите в комментарии к платежу „Чаевые“. Спасибо, что дарите нам немного тепла! ♡",

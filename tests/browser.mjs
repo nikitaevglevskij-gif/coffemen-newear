@@ -28,6 +28,7 @@ for (const name of engines) {
     viewport: { width: 390, height: 844 },
     timezoneId: "America/Los_Angeles",
   });
+  await context.route("https://mc.yandex.ru/**", (route) => route.abort());
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -247,7 +248,6 @@ for (const name of engines) {
   });
   for (const [label, expected] of [
     ["Скопировать номер", "+79064995714"],
-    ["Скопировать счёт", "42301810400092801814"],
     ["Скопировать «Чаевые»", "Чаевые"],
   ]) {
     const button = page
@@ -265,13 +265,14 @@ for (const name of engines) {
     /Моё предсказание на 2027 год/,
   );
   results.push(
-    `${name}: exact phone/account/comment copy, feedback resets, share fallback: PASS`,
+    `${name}: exact phone/comment copy, feedback resets, share fallback: PASS`,
   );
 
   const reduced = await browser.newContext({
     viewport: { width: 320, height: 568 },
     reducedMotion: "reduce",
   });
+  await reduced.route("https://mc.yandex.ru/**", (route) => route.abort());
   const reducedPage = await reduced.newPage();
   await reducedPage.goto(baseURL);
   const started = Date.now();
@@ -333,6 +334,7 @@ for (const name of engines) {
   );
 
   const broken = await browser.newContext();
+  await broken.route("https://mc.yandex.ru/**", (route) => route.abort());
   await broken.addInitScript(() => {
     Storage.prototype.getItem = () => {
       throw new Error("Storage blocked");

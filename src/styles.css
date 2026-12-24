@@ -779,6 +779,41 @@ h1 em {
   top: -1px;
   background: linear-gradient(90deg, transparent, #e3be8580, transparent);
 }
+.tips-border-glow {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+  user-select: none;
+}
+.tips-border-glow rect {
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+  fill: none;
+  stroke: #e7bd80;
+  stroke-linecap: round;
+  animation: tips-perimeter-glow 8s linear infinite;
+}
+.tips-border-glow-soft {
+  stroke-width: 4px;
+  stroke-dasharray: 6 94;
+  opacity: 0.4;
+  filter: blur(3px);
+}
+.tips-border-glow-core {
+  stroke-width: 1.5px;
+  stroke-dasharray: 3 97;
+  opacity: 0.8;
+  filter: drop-shadow(0 0 3px #e7bd8070);
+}
+@keyframes tips-perimeter-glow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -100;
+  }
+}
 .tips-eyebrow {
   display: flex;
   align-items: center;
@@ -883,12 +918,15 @@ h1 em {
   letter-spacing: 0.1px;
   user-select: all;
 }
-.account-number {
-  font-size: 0.875rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-  user-select: all;
+.tips-section .tips-bank-button {
+  width: 236px;
+  min-height: 48px;
+  padding: 12px 14px;
+  font-size: 0.8125rem;
+  text-align: center;
+}
+.tips-bank-name {
+  white-space: nowrap;
 }
 .copy-button {
   display: flex;
@@ -1048,7 +1086,7 @@ h1 em {
 }
 .tips-section--compact .tips-details {
   width: 100%;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: minmax(0, 1fr);
 }
 .tips-section--compact .tips-detail {
   align-items: center;
@@ -1414,11 +1452,14 @@ h1 em {
   }
   .tips-details {
     width: 100%;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 20px;
   }
   .tips-detail {
     align-items: center;
+  }
+  .tips-border-glow rect {
+    rx: 13px;
   }
   .tips-transfer-note {
     flex-direction: column;
@@ -1620,6 +1661,12 @@ h1 em {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .tips-border-glow {
+    display: none;
+  }
+  .tips-border-glow rect {
+    animation: none;
+  }
   .tips-scroll-wrap,
   .tips-scroll-button svg {
     animation: none;
