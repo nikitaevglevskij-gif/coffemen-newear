@@ -761,6 +761,7 @@ h1 em {
 .tips-section {
   border: 1px solid #b68b545e;
   position: relative;
+  isolation: isolate;
   border-radius: 16px;
   padding: 27px 32px;
   display: grid;
@@ -780,38 +781,37 @@ h1 em {
   background: linear-gradient(90deg, transparent, #e3be8580, transparent);
 }
 .tips-border-glow {
+  --glow-play-state: paused;
   position: absolute;
   inset: 0;
   overflow: visible;
   pointer-events: none;
   user-select: none;
+  z-index: 0;
 }
-.tips-border-glow rect {
+.tips-section > div {
+  position: relative;
+  z-index: 1;
+}
+.tips-light-path {
   width: calc(100% - 2px);
   height: calc(100% - 2px);
   fill: none;
-  stroke: #e7bd80;
+  stroke: #fff2b5;
+  stroke-width: 1.4px;
   stroke-linecap: round;
-  animation: tips-perimeter-glow 8s linear infinite;
+  animation: tips-perimeter-glow 30s linear infinite;
+  animation-play-state: var(--glow-play-state);
 }
-.tips-border-glow-soft {
-  stroke-width: 4px;
-  stroke-dasharray: 6 94;
-  opacity: 0.4;
-  filter: blur(3px);
-}
-.tips-border-glow-core {
-  stroke-width: 1.5px;
-  stroke-dasharray: 3 97;
-  opacity: 0.8;
-  filter: drop-shadow(0 0 3px #e7bd8070);
+body:has(dialog[open]) main .tips-light-path {
+  animation-play-state: paused;
 }
 @keyframes tips-perimeter-glow {
   from {
-    stroke-dashoffset: 0;
+    stroke-dashoffset: var(--beam-from);
   }
   to {
-    stroke-dashoffset: -100;
+    stroke-dashoffset: var(--beam-to);
   }
 }
 .tips-eyebrow {

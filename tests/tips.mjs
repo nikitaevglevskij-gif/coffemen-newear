@@ -129,7 +129,12 @@ for (const name of engines) {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await tips.scrollIntoViewIfNeeded();
-    const glow = page.locator("#tips .tips-border-glow-core");
+    const glow = page.locator("#tips .tips-light-path").first();
+    await page.waitForFunction(
+      () =>
+        getComputedStyle(document.querySelector("#tips .tips-light-path"))
+          .animationPlayState === "running",
+    );
     const geometry = await glow.evaluate((rect) => {
       const animation = rect.getAnimations()[0];
       const timing = animation.effect.getTiming();
@@ -160,7 +165,7 @@ for (const name of engines) {
         pointerEvents: getComputedStyle(rect.parentNode).pointerEvents,
       };
     });
-    assert.equal(geometry.duration, 8000);
+    assert.equal(geometry.duration, 30000);
     assert.equal(geometry.iterations, Infinity);
     assert.equal(geometry.easing, "linear");
     assert.equal(geometry.pointerEvents, "none");
@@ -171,23 +176,83 @@ for (const name of engines) {
       "Clockwise order: top, right, bottom, left",
     );
     for (const [index, fraction] of geometry.sides.entries()) {
-      const offset = await page
+      const progress = (fraction - 0.125 + 1) % 1;
+      const phase = await page
         .locator("#tips .tips-border-glow")
-        .evaluate((svg, fraction) => {
-          for (const rect of svg.children) {
+        .evaluate((svg, progress) => {
+          const paths = [...svg.querySelectorAll(".tips-light-path")];
+          for (const rect of paths) {
             const animation = rect.getAnimations()[0];
             animation.pause();
-            animation.currentTime = fraction * 8000;
+            animation.currentTime = progress * 30000;
           }
-          return parseFloat(
-            getComputedStyle(svg.lastElementChild).strokeDashoffset,
-          );
-        }, fraction);
-      assert.ok(Math.abs(offset + fraction * 100) < 0.1);
+          return paths.map((rect) => {
+            const style = getComputedStyle(rect);
+            const dash = rect
+              .getAttribute("stroke-dasharray")
+              .split(" ")
+              .map(Number);
+            return {
+              period: dash[0] + dash[1],
+              center: dash[0] / 2 - parseFloat(style.strokeDashoffset),
+            };
+          });
+        }, progress);
+      for (const layer of phase) {
+        assert.ok(
+          Math.abs(layer.period - 50) < 0.001,
+          "Two opposite highlights per 100-unit contour",
+        );
+        assert.ok(
+          Math.abs(layer.center - (12.5 + progress * 100)) < 0.01,
+          "Every taper layer moves continuously with the same phase",
+        );
+      }
       await tips.screenshot({
         path: `test-results/${name}-tips-glow-side-${index}.png`,
       });
+      await page.screenshot({
+        path: `test-results/${name}-bloom-ambient-${index}.png`,
+      });
     }
+
+    const boundary = await glow.evaluate((rect) => {
+      const animation = rect.getAnimations()[0];
+      const values = [0, 7500, 15000, 22500, 29999, 30000].map((time) => {
+        animation.currentTime = time;
+        return parseFloat(getComputedStyle(rect).strokeDashoffset);
+      });
+      return values;
+    });
+    assert.ok(Math.abs(boundary[1] - boundary[0] + 25) < 0.01);
+    assert.ok(Math.abs(boundary[2] - boundary[0] + 50) < 0.01);
+    assert.ok(Math.abs(boundary[3] - boundary[0] + 75) < 0.01);
+    assert.ok(
+      Math.abs(boundary[4] - boundary[5] + 100) < 0.01,
+      "No visible seam at loop boundary",
+    );
+    const filters = await page
+      .locator(".tips-border-glow filter")
+      .evaluateAll((nodes) => nodes.map((el) => el.id));
+    assert.equal(
+      new Set(filters).size,
+      filters.length,
+      "Every dialog uses its own bloom filter",
+    );
+    await page.setViewportSize({ width: 390, height: 568 });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await page.waitForFunction(
+      () =>
+        getComputedStyle(document.querySelector("#tips .tips-light-path"))
+          .animationPlayState === "paused",
+    );
+    await tips.scrollIntoViewIfNeeded();
+    await page.waitForFunction(
+      () =>
+        getComputedStyle(document.querySelector("#tips .tips-light-path"))
+          .animationPlayState === "running",
+    );
+    await page.setViewportSize({ width: 390, height: 844 });
 
     const popupPromise = page.waitForEvent("popup");
     await bank.click();
@@ -245,7 +310,7 @@ for (const name of engines) {
     });
     assert.deepEqual(errors, []);
     results.push(
-      `${name}: original counter intact; exact bank URL and one goal; navigation with blocked counter; 320–1440px; clockwise 8s glow; clicks unobstructed; reduced motion; compact dialog: PASS`,
+      `${name}: original counter intact; exact bank URL and one goal; navigation with blocked counter; 320–1440px; two opposite 30s bloom highlights, continuous phase and loop; offscreen pause; clicks unobstructed; reduced motion; compact dialog: PASS`,
     );
   } finally {
     await browser.close();

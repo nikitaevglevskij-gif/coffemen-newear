@@ -3,6 +3,7 @@ import { tipsConfig } from "../config/tips";
 import { Icon } from "./Icon";
 import { CopyButton } from "./CopyButton";
 import { trackTipsBankClick } from "../lib/analytics";
+import { TipsGlow } from "./TipsGlow";
 
 export function TipsSection({ compact = false }: { compact?: boolean }) {
   const [qrMissing, setQrMissing] = useState(false);
@@ -78,28 +79,7 @@ export function TipsSection({ compact = false }: { compact?: boolean }) {
         <p>{tipsConfig.transferNote}</p>
         <CopyButton value={tipsConfig.comment} label="Скопировать «Чаевые»" />
       </div>
-      <svg
-        className="tips-border-glow"
-        aria-hidden="true"
-        focusable="false"
-        width="100%"
-        height="100%"
-      >
-        <rect
-          className="tips-border-glow-soft"
-          x="1"
-          y="1"
-          rx="15"
-          pathLength="100"
-        />
-        <rect
-          className="tips-border-glow-core"
-          x="1"
-          y="1"
-          rx="15"
-          pathLength="100"
-        />
-      </svg>
+      <TipsGlow />
     </section>
   );
 }
