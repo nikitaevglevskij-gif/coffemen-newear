@@ -781,7 +781,7 @@ h1 em {
   background: linear-gradient(90deg, transparent, #e3be8580, transparent);
 }
 .tips-border-glow {
-  --glow-play-state: paused;
+  --glow-radius: 15px;
   position: absolute;
   inset: 0;
   overflow: visible;
@@ -793,26 +793,53 @@ h1 em {
   position: relative;
   z-index: 1;
 }
-.tips-light-path {
-  width: calc(100% - 2px);
-  height: calc(100% - 2px);
-  fill: none;
-  stroke: #fff2b5;
-  stroke-width: 1.4px;
-  stroke-linecap: round;
-  animation: tips-perimeter-glow 30s linear infinite;
-  animation-play-state: var(--glow-play-state);
+.tips-border-glow[data-ready="false"] {
+  visibility: hidden;
 }
-body:has(dialog[open]) main .tips-light-path {
-  animation-play-state: paused;
+.tips-glow-viewport {
+  position: absolute;
+  top: -56px;
+  bottom: -56px;
+  left: calc(-1 * var(--glow-left, 0px));
+  right: calc(-1 * var(--glow-right, 0px));
+  overflow: hidden;
+  contain: paint;
 }
-@keyframes tips-perimeter-glow {
-  from {
-    stroke-dashoffset: var(--beam-from);
-  }
-  to {
-    stroke-dashoffset: var(--beam-to);
-  }
+.tips-glow-band {
+  position: absolute;
+  left: calc(var(--glow-left, 0px) - 56px);
+  top: 0;
+  width: calc(var(--glow-card-width) + 112px);
+  height: 100%;
+  overflow: hidden;
+  contain: paint;
+  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+  transform: translateZ(0);
+}
+.tips-glow-beam {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--glow-diameter);
+  height: var(--glow-diameter);
+  background: radial-gradient(closest-side,
+    rgba(var(--glow-rgb), 1) 0%,
+    rgba(var(--glow-rgb), 0.9755) 10%,
+    rgba(var(--glow-rgb), 0.9045) 20%,
+    rgba(var(--glow-rgb), 0.7939) 30%,
+    rgba(var(--glow-rgb), 0.6545) 40%,
+    rgba(var(--glow-rgb), 0.5) 50%,
+    rgba(var(--glow-rgb), 0.3455) 60%,
+    rgba(var(--glow-rgb), 0.2061) 70%,
+    rgba(var(--glow-rgb), 0.0955) 80%,
+    rgba(var(--glow-rgb), 0.0245) 90%,
+    transparent 100%);
+}
+.tips-border-glow[data-state="running"] .tips-glow-beam {
+  will-change: transform;
 }
 .tips-eyebrow {
   display: flex;
@@ -1458,8 +1485,8 @@ body:has(dialog[open]) main .tips-light-path {
   .tips-detail {
     align-items: center;
   }
-  .tips-border-glow rect {
-    rx: 13px;
+  .tips-border-glow {
+    --glow-radius: 13px;
   }
   .tips-transfer-note {
     flex-direction: column;
@@ -1663,9 +1690,6 @@ body:has(dialog[open]) main .tips-light-path {
 @media (prefers-reduced-motion: reduce) {
   .tips-border-glow {
     display: none;
-  }
-  .tips-border-glow rect {
-    animation: none;
   }
   .tips-scroll-wrap,
   .tips-scroll-button svg {

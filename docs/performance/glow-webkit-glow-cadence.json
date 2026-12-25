@@ -1,0 +1,9 @@
+{
+  "engine": "webkit",
+  "mode": "glow",
+  "seconds": 10,
+  "frames": 596,
+  "median": 17,
+  "p95": 17,
+  "over34ms": 0
+}

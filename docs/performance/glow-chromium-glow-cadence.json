@@ -1,0 +1,9 @@
+{
+  "engine": "chromium",
+  "mode": "glow",
+  "seconds": 10,
+  "frames": 300,
+  "median": 33.30000000000018,
+  "p95": 33.400000000000546,
+  "over34ms": 0
+}

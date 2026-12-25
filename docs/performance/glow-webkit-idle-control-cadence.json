@@ -1,0 +1,9 @@
+{
+  "engine": "webkit",
+  "mode": "idle-control",
+  "seconds": 10,
+  "frames": 601,
+  "median": 17,
+  "p95": 18,
+  "over34ms": 0
+}

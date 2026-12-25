@@ -131,129 +131,63 @@ for (const name of engines) {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await tips.scrollIntoViewIfNeeded();
-    const glow = page.locator("#tips .tips-light-path").first();
-    await page.waitForFunction(
-      () =>
-        getComputedStyle(document.querySelector("#tips .tips-light-path"))
-          .animationPlayState === "running",
-    );
-    const geometry = await glow.evaluate((rect) => {
-      const animation = rect.getAnimations()[0];
-      const timing = animation.effect.getTiming();
-      animation.pause();
-      const total = rect.getTotalLength();
-      const bbox = rect.getBBox();
-      // Round rect begins on the top edge and runs clockwise. Sample side midpoints.
-      const sides = [
-        { x: bbox.x + bbox.width / 2, y: bbox.y },
-        { x: bbox.x + bbox.width, y: bbox.y + bbox.height / 2 },
-        { x: bbox.x + bbox.width / 2, y: bbox.y + bbox.height },
-        { x: bbox.x, y: bbox.y + bbox.height / 2 },
-      ].map((target) => {
-        let closest = { distance: Infinity, fraction: 0 };
-        for (let i = 0; i < 1000; i++) {
-          const point = rect.getPointAtLength((total * i) / 1000);
-          const distance = Math.hypot(point.x - target.x, point.y - target.y);
-          if (distance < closest.distance)
-            closest = { distance, fraction: i / 1000 };
-        }
-        return closest.fraction;
-      });
+    const glow = page.locator("#tips .tips-border-glow");
+    await page.waitForSelector('#tips .tips-border-glow[data-ready="true"][data-state="running"]');
+    assert.equal(await glow.locator(".tips-glow-band").count(), 4);
+    assert.equal(await glow.locator(".tips-glow-beam").count(), 8);
+    assert.equal(await glow.locator("svg, filter").count(), 0);
+    const setup = await glow.evaluate((root) => {
+      const beams = [...root.querySelectorAll(".tips-glow-beam")];
       return {
-        duration: timing.duration,
-        iterations: timing.iterations,
-        easing: timing.easing,
-        sides,
-        pointerEvents: getComputedStyle(rect.parentNode).pointerEvents,
+        pointerEvents: getComputedStyle(root).pointerEvents,
+        masks: [...root.querySelectorAll(".tips-glow-band")].map(el => getComputedStyle(el).maskImage || getComputedStyle(el).webkitMaskImage),
+        animations: beams.map(beam => {
+          const animation = beam.getAnimations()[0];
+          const timing = animation.effect.getTiming();
+          return {duration: timing.duration, easing: timing.easing, iterations: timing.iterations, keys: Object.keys(animation.effect.getKeyframes()[0])};
+        }),
       };
     });
-    assert.equal(geometry.duration, 30000);
-    assert.equal(geometry.iterations, Infinity);
-    assert.equal(geometry.easing, "linear");
-    assert.equal(geometry.pointerEvents, "none");
-    assert.ok(
-      geometry.sides.every(
-        (value, i, array) => i === 0 || value > array[i - 1],
-      ),
-      "Clockwise order: top, right, bottom, left",
-    );
-    for (const [index, fraction] of geometry.sides.entries()) {
-      const progress = (fraction - 0.125 + 1) % 1;
-      const phase = await page
-        .locator("#tips .tips-border-glow")
-        .evaluate((svg, progress) => {
-          const paths = [...svg.querySelectorAll(".tips-light-path")];
-          for (const rect of paths) {
-            const animation = rect.getAnimations()[0];
-            animation.pause();
-            animation.currentTime = progress * 30000;
-          }
-          return paths.map((rect) => {
-            const style = getComputedStyle(rect);
-            const dash = rect
-              .getAttribute("stroke-dasharray")
-              .split(" ")
-              .map(Number);
-            return {
-              period: dash[0] + dash[1],
-              center: dash[0] / 2 - parseFloat(style.strokeDashoffset),
-            };
-          });
-        }, progress);
-      for (const layer of phase) {
-        assert.ok(
-          Math.abs(layer.period - 50) < 0.001,
-          "Two opposite highlights per 100-unit contour",
-        );
-        assert.ok(
-          Math.abs(layer.center - (12.5 + progress * 100)) < 0.01,
-          "Every taper layer moves continuously with the same phase",
-        );
-      }
-      await tips.screenshot({
-        path: `test-results/${name}-tips-glow-side-${index}.png`,
-      });
-      await page.screenshot({
-        path: `test-results/${name}-bloom-ambient-${index}.png`,
-      });
+    assert.equal(setup.pointerEvents, "none");
+    assert.ok(setup.masks.every(mask => mask.includes("data:image/png;base64,")));
+    for (const animation of setup.animations) {
+      assert.equal(animation.duration, 30000);
+      assert.equal(animation.easing, "linear");
+      assert.equal(animation.iterations, Infinity);
+      assert.ok(animation.keys.includes("transform"));
+      assert.ok(!animation.keys.some(key => /filter|stroke|background|width|height|left|top/.test(key)));
     }
-
-    const boundary = await glow.evaluate((rect) => {
-      const animation = rect.getAnimations()[0];
-      const values = [0, 7500, 15000, 22500, 29999, 30000].map((time) => {
-        animation.currentTime = time;
-        return parseFloat(getComputedStyle(rect).strokeDashoffset);
-      });
-      return values;
-    });
-    assert.ok(Math.abs(boundary[1] - boundary[0] + 25) < 0.01);
-    assert.ok(Math.abs(boundary[2] - boundary[0] + 50) < 0.01);
-    assert.ok(Math.abs(boundary[3] - boundary[0] + 75) < 0.01);
-    assert.ok(
-      Math.abs(boundary[4] - boundary[5] + 100) < 0.01,
-      "No visible seam at loop boundary",
-    );
-    const filters = await page
-      .locator(".tips-border-glow filter")
-      .evaluateAll((nodes) => nodes.map((el) => el.id));
-    assert.equal(
-      new Set(filters).size,
-      filters.length,
-      "Every dialog uses its own bloom filter",
-    );
+    for (const [index, time] of [0, 3750, 7500, 14999, 15000, 22500, 29999, 30000].entries()) {
+      const geometry = await glow.evaluate((root, time) => {
+        const beams = [...root.querySelectorAll(".tips-glow-beam")];
+        beams.forEach((beam, i) => {
+          const animation = beam.getAnimations()[0];
+          animation.pause();
+          animation.currentTime = time + (i % 2) * 15000;
+        });
+        const radius = parseFloat(getComputedStyle(root).getPropertyValue("--glow-diameter")) / 2;
+        return {
+          width: root.clientWidth, height: root.clientHeight,
+          points: beams.map(beam => {
+            const matrix = new DOMMatrixReadOnly(getComputedStyle(beam).transform);
+            return {x: matrix.m41 + radius - 56, y: matrix.m42 + radius - 56};
+          }),
+        };
+      }, time);
+      for (let i = 0; i < 8; i += 2) {
+        const a = geometry.points[i], b = geometry.points[i + 1];
+        assert.ok(Math.abs(a.x + b.x - geometry.width) < 1);
+        assert.ok(Math.abs(a.y + b.y - geometry.height) < 1);
+        assert.ok(Math.hypot(a.x - geometry.points[0].x, a.y - geometry.points[0].y) < 0.01, "All bloom layers move together");
+      }
+      if ([0, 2, 4, 5].includes(index)) await page.screenshot({path:`test-results/${name}-compositor-phase-${index}.png`});
+    }
     await page.setViewportSize({ width: 390, height: 568 });
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-    await page.waitForFunction(
-      () =>
-        getComputedStyle(document.querySelector("#tips .tips-light-path"))
-          .animationPlayState === "paused",
-    );
+    await page.waitForSelector('#tips .tips-border-glow[data-state="paused"]');
+    assert.ok(await glow.evaluate(root => [...root.querySelectorAll(".tips-glow-beam")].every(el => el.getAnimations()[0].playState === "paused")));
     await tips.scrollIntoViewIfNeeded();
-    await page.waitForFunction(
-      () =>
-        getComputedStyle(document.querySelector("#tips .tips-light-path"))
-          .animationPlayState === "running",
-    );
+    await page.waitForSelector('#tips .tips-border-glow[data-state="running"]');
     await page.setViewportSize({ width: 390, height: 844 });
 
     const popupPromise = page.waitForEvent("popup");
@@ -287,13 +221,14 @@ for (const name of engines) {
     }
 
     await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.waitForFunction(() => document.querySelector('#tips .tips-border-glow')?.dataset.state === 'reduced');
     assert.equal(
       await page.locator("#tips .tips-border-glow").isVisible(),
       false,
     );
     assert.equal(
-      await glow.evaluate((rect) => getComputedStyle(rect).animationName),
-      "none",
+      await glow.evaluate(root => [...root.querySelectorAll(".tips-glow-beam")].every(el => el.getAnimations().every(animation => animation.playState === "paused"))),
+      true,
     );
     await page.setViewportSize({ width: 320, height: 568 });
     await page
@@ -307,6 +242,9 @@ for (const name of engines) {
         .evaluate((el) => el.scrollWidth > el.clientWidth),
       false,
     );
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.waitForSelector('dialog[open] .tips-border-glow[data-ready="true"][data-state="running"]');
+    assert.equal(await glow.getAttribute("data-state"), "paused");
     await compact.screenshot({
       path: `test-results/${name}-tips-compact-320.png`,
     });
@@ -315,7 +253,7 @@ for (const name of engines) {
     });
     assert.deepEqual(errors, []);
     results.push(
-      `${name}: original counter intact; exact bank URL and one goal; navigation with blocked counter; 320–1440px; two opposite 30s bloom highlights, continuous phase and loop; offscreen pause; clicks unobstructed; reduced motion; compact dialog: PASS`,
+      `${name}: original counter intact; exact bank URL and one goal; navigation with blocked counter; 320–1440px; two opposite 30s transform-only bloom highlights, synchronized layers and continuous loop; offscreen pause; clicks unobstructed; reduced motion; compact dialog: PASS`,
     );
   } finally {
     await browser.close();

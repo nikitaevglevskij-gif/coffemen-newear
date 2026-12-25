@@ -1,0 +1,41 @@
+{
+  "label": "baseline",
+  "engine": "Chromium",
+  "width": 390,
+  "height": 844,
+  "dpr": 3,
+  "cpuThrottle": 6,
+  "seconds": 4,
+  "events": {
+    "Layout": {
+      "count": 0,
+      "totalMs": 0
+    },
+    "UpdateLayoutTree": {
+      "count": 122,
+      "totalMs": 61.11
+    },
+    "Paint": {
+      "count": 244,
+      "totalMs": 93.78
+    },
+    "PrePaint": {
+      "count": 122,
+      "totalMs": 12.49
+    }
+  },
+  "metrics": {
+    "LayoutCount": 0,
+    "RecalcStyleCount": 121,
+    "LayoutDuration": 0,
+    "RecalcStyleDuration": 0.06101,
+    "ScriptDuration": 0.004957,
+    "TaskDuration": 0.32449900000000004
+  },
+  "frames": {
+    "count": 120,
+    "median": 33.30000000000018,
+    "p95": 33.400000000000546,
+    "over34ms": 0
+  }
+}
