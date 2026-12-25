@@ -6,7 +6,7 @@ export const tipsConfig = {
   method: "СБП",
   phone: "+79064995714",
   displayPhone: "+7 (906) 499-57-14",
-  bankUrl: "https://2tip.ru/pay?uid=4699d552-8b20-455d-86ea-3d3a73f957cd",
+  bankUrl: "https://pay.cloudtips.ru/p/2855ec3d",
   comment: "Чаевые",
   transferNote:
     "При переводе, пожалуйста, укажите в комментарии к платежу „Чаевые“. Спасибо, что дарите нам немного тепла! ♡",

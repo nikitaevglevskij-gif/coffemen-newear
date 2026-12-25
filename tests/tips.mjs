@@ -5,8 +5,7 @@ import assert from "node:assert/strict";
 const require = createRequire(import.meta.url);
 const { chromium, webkit } = require("../.tools/node_modules/playwright");
 const baseURL = process.env.TEST_URL || "http://127.0.0.1:4173/";
-const bankURL =
-  "https://2tip.ru/pay?uid=4699d552-8b20-455d-86ea-3d3a73f957cd";
+const bankURL = "https://pay.cloudtips.ru/p/2855ec3d";
 const engines = process.env.TEST_BROWSER
   ? [process.env.TEST_BROWSER]
   : ["chromium", "webkit"];
@@ -29,7 +28,7 @@ for (const name of engines) {
         body: "/* Test stub: no network tracking. */",
       }),
     );
-    await context.route("https://2tip.ru/**", (route) =>
+    await context.route("https://pay.cloudtips.ru/**", (route) =>
       route.fulfill({
         contentType: "text/html",
         body: "<!doctype html><title>Bank link test</title>Navigation intercepted by test.",
