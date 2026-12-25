@@ -105,7 +105,7 @@ for (const name of engines) {
     height: img.naturalHeight,
     fit: getComputedStyle(img).objectFit,
   }));
-  assert.deepEqual(qrDimensions, { width: 1147, height: 1155, fit: "contain" });
+  assert.deepEqual(qrDimensions, { width: 532, height: 530, fit: "contain" });
   await page
     .locator("#tips .tips-qr")
     .screenshot({ path: `test-results/${name}-qr-rendered.png` });
@@ -345,7 +345,7 @@ for (const name of engines) {
   });
   const brokenPage = await broken.newPage();
   await brokenPage.emulateMedia({ reducedMotion: "reduce" });
-  await brokenPage.route("**/images/tips-qr.png", (route) => route.abort());
+  await brokenPage.route("**/images/tips-qr.png*", (route) => route.abort());
   await brokenPage.goto(baseURL);
   await brokenPage
     .getByRole("button", { name: "Открыть шар", exact: true })

@@ -32,7 +32,7 @@ export function TipsSection({ compact = false }: { compact?: boolean }) {
               <div
                 className="qr-placeholder"
                 role="img"
-                aria-label="QR-код пока недоступен. Используйте номер телефона или кнопку перевода через Т-Банк."
+                aria-label="QR-код пока недоступен. Используйте номер телефона или кнопку «Оставить чаевые онлайн»."
               >
                 <Icon name="qr" size={30} />
                 <span>QR скоро</span>
@@ -40,9 +40,9 @@ export function TipsSection({ compact = false }: { compact?: boolean }) {
             ) : (
               <img
                 src={tipsConfig.qrPath}
-                width="1147"
-                height="1155"
-                alt="Оригинальный банковский QR-код для чаевых"
+                width="532"
+                height="530"
+                alt="Оригинальный QR-код 2Tip для чаевых"
                 loading="lazy"
                 onError={() => setQrMissing(true)}
               />
@@ -69,7 +69,7 @@ export function TipsSection({ compact = false }: { compact?: boolean }) {
               onClick={trackTipsBankClick}
             >
               <span>
-                Перевести через <span className="tips-bank-name">Т-Банк ♡</span>
+                Оставить чаевые <span className="tips-bank-name">онлайн</span>
               </span>
             </a>
           </div>

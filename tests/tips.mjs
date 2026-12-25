@@ -6,7 +6,7 @@ const require = createRequire(import.meta.url);
 const { chromium, webkit } = require("../.tools/node_modules/playwright");
 const baseURL = process.env.TEST_URL || "http://127.0.0.1:4173/";
 const bankURL =
-  "https://www.tbank-online.com/rm/r_ibkAhIzgXB.isFRnuTTdv/nRRCL18338";
+  "https://2tip.ru/pay?uid=4699d552-8b20-455d-86ea-3d3a73f957cd";
 const engines = process.env.TEST_BROWSER
   ? [process.env.TEST_BROWSER]
   : ["chromium", "webkit"];
@@ -29,7 +29,7 @@ for (const name of engines) {
         body: "/* Test stub: no network tracking. */",
       }),
     );
-    await context.route("https://www.tbank-online.com/**", (route) =>
+    await context.route("https://2tip.ru/**", (route) =>
       route.fulfill({
         contentType: "text/html",
         body: "<!doctype html><title>Bank link test</title>Navigation intercepted by test.",
@@ -46,7 +46,7 @@ for (const name of engines) {
     await page.evaluate(() => document.fonts.ready);
     const tips = page.locator("#tips .tips-section");
     const bank = tips.getByRole("link", {
-      name: "Перевести через Т-Банк ♡",
+      name: "Оставить чаевые онлайн",
       exact: true,
     });
     assert.equal(await bank.getAttribute("href"), bankURL);
@@ -71,7 +71,7 @@ for (const name of engines) {
     );
     assert.equal(
       await tips.locator(".tips-qr img").getAttribute("src"),
-      "./images/tips-qr.png",
+      "./images/tips-qr.png?v=2tip-20261225",
     );
     const init = await page.evaluate(() =>
       window.__metrikaCalls.filter((call) => call[1] === "init"),
@@ -124,6 +124,9 @@ for (const name of engines) {
       );
       await tips.screenshot({
         path: `test-results/${name}-tips-updated-${width}.png`,
+      });
+      await tips.locator(".tips-qr").screenshot({
+        path: `test-results/${name}-2tip-qr-${width}.png`,
       });
     }
 
@@ -307,6 +310,9 @@ for (const name of engines) {
     );
     await compact.screenshot({
       path: `test-results/${name}-tips-compact-320.png`,
+    });
+    await compact.locator(".tips-qr").screenshot({
+      path: `test-results/${name}-2tip-qr-compact.png`,
     });
     assert.deepEqual(errors, []);
     results.push(
